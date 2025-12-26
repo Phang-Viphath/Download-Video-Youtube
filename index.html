@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Downloader</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-gray-900 to-gray-800 min-h-screen flex items-center justify-center p-4 sm:p-6 font-['Inter']">
+  <div class="bg-gray-900/90 backdrop-blur-lg p-6 sm:p-8 rounded-xl shadow-2xl w-full max-w-md border border-green-500/30">
+    <h1 class="text-2xl sm:text-3xl font-bold text-green-400 mb-10 flex items-center justify-center gap-3 tracking-tight">
+      <svg class="w-7 h-7 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+      </svg>
+      YouTube Downloader
+    </h1>
+    <form id="downloadForm" action="/download" method="POST" class="space-y-5">
+      <input 
+        type="text" 
+        name="url" 
+        placeholder="Paste YouTube URL..." 
+        required 
+        class="w-full p-4 mb-6 rounded-lg bg-gray-800 text-green-300 border border-gray-700/50 focus:outline-none focus:border-green-500 focus:ring-1 focus:ring-green-500 transition-all duration-300 font-['JetBrains_Mono'] text-sm sm:text-base placeholder-gray-500"
+      />
+      <button 
+        type="submit" 
+        class="w-full p-4 bg-green-600 text-white rounded-lg font-['JetBrains_Mono'] font-semibold hover:bg-green-700 focus:ring-2 focus:ring-green-400 focus:ring-offset-2 focus:ring-offset-gray-900 transition-all duration-300 flex items-center justify-center gap-2 text-sm sm:text-base"
+      >
+        <span id="buttonText">Download Video</span>
+        <svg id="loadingSpinner" class="w-5 h-5 animate-spin hidden" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8h8a8 8 0 11-16 0z"></path>
+        </svg>
+      </button>
+    </form>
+    <div id="errorMessage" class="text-red-400 mt-4 hidden text-sm font-['JetBrains_Mono']"></div>
+  </div>
+  <script>
+    const form = document.getElementById('downloadForm');
+    const errorMessage = document.getElementById('errorMessage');
+    const buttonText = document.getElementById('buttonText');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorMessage.style.display = 'none';
+      buttonText.textContent = 'Downloading...';
+      loadingSpinner.classList.remove('hidden');
+
+      try {
+        const urlInput = form.querySelector('input[name="url"]').value;
+        const response = await fetch('/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `url=${encodeURIComponent(urlInput)}`
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          errorMessage.textContent = errorText || 'Failed to download video';
+          errorMessage.style.display = 'block';
+          buttonText.textContent = 'Download Video';
+          loadingSpinner.classList.add('hidden');
+          return;
+        }
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'video.mp4';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        a.remove();
+        buttonText.textContent = 'Download Video';
+        loadingSpinner.classList.add('hidden');
+      } catch (err) {
+        errorMessage.textContent = 'An error occurred. Please try again.';
+        errorMessage.style.display = 'block';
+        buttonText.textContent = 'Download Video';
+        loadingSpinner.classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
